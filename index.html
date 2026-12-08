@@ -82,6 +82,13 @@
       rgba(80,180,255,0.45) 70%, rgba(170,120,255,0.45) 83%, rgba(170,120,255,0) 97%);
     -webkit-mask-image:linear-gradient(to top, #000, transparent);
     mask-image:linear-gradient(to top, #000, transparent); }
+  .remove-ask{ position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.35);
+    display:flex; align-items:center; justify-content:center; padding:16px; }
+  .remove-ask-box{ background:#000000; color:#FFFFFF; padding:18px 20px; max-width:420px; width:100%; text-align:center; }
+  .remove-ask-box p{ margin:0 0 14px; font-size:14.5px; }
+  .remove-ask-box button{ border:1px solid #FFFFFF; border-radius:0; padding:9px 20px; margin:0 5px;
+    font:inherit; font-weight:600; cursor:pointer; background:transparent; color:#FFFFFF; }
+  .remove-ask-box button.danger{ background:#C62300; border-color:#C62300; }
   .swatch.mixed, #addedToast.mixed{
     background-image: linear-gradient(135deg,
       #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa);
@@ -1097,16 +1104,56 @@ document.getElementById('cartWrap').addEventListener('input', (e) => {
   }
 });
 
+// Remember each quantity before it's edited, so "Keep" can put it back.
+document.getElementById('cartWrap').addEventListener('focusin', (e) => {
+  if (e.target.classList.contains('qty-input')){
+    const item = cart[parseInt(e.target.dataset.idx, 10)];
+    if (item && item.qty > 0) item.qtyBefore = item.qty;
+  }
+});
+
+// A quantity of 0 asks before removing the item. Tapping outside the banner or
+// pressing Escape keeps it.
+function askToRemove(item){
+  if (document.querySelector('.remove-ask')) return;
+  const ask = document.createElement('div');
+  ask.className = 'remove-ask';
+  ask.innerHTML = '<div class="remove-ask-box" role="alertdialog" aria-modal="true" aria-labelledby="removeAskText">'
+    + '<p id="removeAskText"></p><button type="button" class="keep">Keep</button>'
+    + '<button type="button" class="danger">Remove</button></div>';
+  ask.querySelector('p').textContent = `Remove ${item.name} from your order?`;
+  const keepBtn = ask.querySelector('.keep');
+  const removeBtn = ask.querySelector('.danger');
+  const close = (remove) => {
+    ask.remove();
+    const idx = cart.indexOf(item);
+    if (idx === -1) return;
+    if (remove) cart.splice(idx, 1);
+    else item.qty = item.qtyBefore || 1;
+    renderCart();
+  };
+  keepBtn.addEventListener('click', () => close(false));
+  removeBtn.addEventListener('click', () => close(true));
+  ask.addEventListener('click', (e) => { if (e.target === ask) close(false); });
+  ask.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close(false);
+    if (e.key === 'Tab'){ // keep keyboard focus on the two buttons
+      e.preventDefault();
+      (document.activeElement === keepBtn ? removeBtn : keepBtn).focus();
+    }
+  });
+  document.body.appendChild(ask);
+  // Wait a tick so the Enter key that committed the 0 doesn't also press a button.
+  setTimeout(() => keepBtn.focus(), 0);
+}
+
 // Only remove a row once editing is actually finished (field loses focus,
 // or Enter is pressed) and the quantity is genuinely 0 — not on every
 // keystroke that happens to pass through an empty value.
 document.getElementById('cartWrap').addEventListener('change', (e) => {
   if (e.target.classList.contains('qty-input')){
     const idx = parseInt(e.target.dataset.idx, 10);
-    if (cart[idx] && cart[idx].qty <= 0){
-      cart.splice(idx, 1);
-      renderCart();
-    }
+    if (cart[idx] && cart[idx].qty <= 0) askToRemove(cart[idx]);
   }
 });
 document.getElementById('cartWrap').addEventListener('click', (e) => {
