@@ -71,6 +71,11 @@
   .result-row:last-child{ border-bottom:none; }
   .result-row:hover{ background:#F5F5F5; }
   .swatch{ width:16px; height:16px; border-radius:0; flex-shrink:0; border:1px solid rgba(0,0,0,0.3); }
+  .swatch.mixed{
+    background-image: linear-gradient(135deg,
+      #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa);
+    background-origin: border-box;
+  }
   .swatch.iridescent{
     background-image: conic-gradient(from 180deg,
       rgba(255,0,140,0.32), rgba(255,200,0,0.32), rgba(60,220,120,0.32),
@@ -522,6 +527,10 @@ function swatchColor(name){
 // Builds the swatch <span> HTML for an item — shared between search results
 // and the cart so the same color/iridescent styling shows in both places.
 function swatchHtmlFor(item){
+  // Mixed-color packs get a rainbow ("mixing white" paint doesn't count).
+  if (/\b(mix|mixed|minimix)\b|multi-color/i.test(item.name)){
+    return '<span class="swatch mixed"></span>';
+  }
   const color = swatchColor(item.name);
   let isIridescent = '';
   if (/iridescent[, ]*silver/i.test(item.name)) isIridescent = ' iridescent-silver';
