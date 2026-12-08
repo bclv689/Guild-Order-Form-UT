@@ -66,7 +66,7 @@
     border-radius:0; background:#ffffff;
   }
   .result-row{
-    display:flex; align-items:center; gap:10px; padding:11px 12px; border-bottom:1px solid var(--sand-line); cursor:pointer;
+    display:flex; align-items:center; gap:10px; padding:11px 12px; border-bottom:1px solid var(--sand-line);
   }
   .result-row:last-child{ border-bottom:none; }
   .result-row:hover{ background:#F5F5F5; }
@@ -772,6 +772,8 @@ searchResults.addEventListener('click', (e) => {
     searchResults.scrollTop = scroll;
     return;
   }
+  // Only the Add button adds. Tapping elsewhere on a listing does nothing.
+  if (!e.target.closest('.result-add')) return;
   const row = e.target.closest('.result-row');
   if (!row) return;
   const idx = parseInt(row.dataset.idx, 10);
