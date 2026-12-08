@@ -696,7 +696,7 @@ function renderResults(query, limit){
   }));
   const matches = allMatches.slice(0, resultLimit);
   if (matches.length === 0){
-    searchResults.innerHTML = `<div class="no-results">No matches${activeFilter === 'All' ? '' : ' in ' + activeFilter + '. Tap All to search everything'}. Try fewer or different words, or add it in the "Anything not in the catalog?" box below.</div>`;
+    searchResults.innerHTML = `<div class="no-results">No matches. Try fewer or different words, or add it in the "Anything not in the catalog?" box below.</div>`;
     return;
   }
 
@@ -721,6 +721,8 @@ function renderResults(query, limit){
 }
 
 searchInput.addEventListener('input', (e) => {
+  // Typing always searches the whole catalog, whatever button was last picked.
+  setFilter('All');
   renderResults(e.target.value);
   document.getElementById('searchClearBtn').style.display = e.target.value ? 'block' : 'none';
 });
@@ -758,15 +760,27 @@ function showAddedToast(itemName){
 }
 
 const filterBar = document.getElementById('categoryFilters');
+function setFilter(label){
+  activeFilter = label;
+  filterBar.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.filter === label);
+    b.setAttribute('aria-pressed', b.dataset.filter === label);
+  });
+}
 filterBar.innerHTML = FILTERS.map(f => `<button type="button" class="filter-btn${f[0] === activeFilter ? ' active' : ''}" aria-pressed="${f[0] === activeFilter}" data-filter="${f[0]}">${f[0]}</button>`).join('');
 filterBar.addEventListener('click', (e) => {
   const btn = e.target.closest('.filter-btn');
   if (!btn) return;
-  activeFilter = btn.dataset.filter;
-  filterBar.querySelectorAll('.filter-btn').forEach(b => {
-    b.classList.toggle('active', b === btn);
-    b.setAttribute('aria-pressed', b === btn);
-  });
+  setFilter(btn.dataset.filter);
+  // A button narrows what's typed. If nothing typed fits that category,
+  // drop the text and show the whole category instead.
+  const terms = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const anyMatch = CATALOG.some(item => inFilter(item, activeFilter)
+    && terms.every(term => (item.name + ' ' + item.sku + ' ' + item.category).toLowerCase().includes(term)));
+  if (!anyMatch){
+    searchInput.value = '';
+    document.getElementById('searchClearBtn').style.display = 'none';
+  }
   renderResults(searchInput.value);
   searchResults.scrollTop = 0;
 });
