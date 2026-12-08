@@ -241,7 +241,7 @@
         <h2>Before you order</h2>
         <ul style="margin:0;padding-left:18px;font-size:13.5px;color:#000000;line-height:1.7;">
           <li><strong>This catalog doesn't check live stock</strong>. Out-of-stock labels are from Dec 8, 2026, so verify on Bullseye's site before ordering.</li>
-          <li>If something shows out of stock on Bullseye's site, order it anyway — they often find stock for us.</li>
+          <li>If something shows out of stock on Bullseye's site, order it anyway — they often find stock for us, but there's no guarantee you'll get it.</li>
           <li>Order full or half sheets where you can. It helps the group order qualify for cheaper shipping and avoid UPS surcharges.</li>
           <li>Please don't contact Bullseye directly about this order — questions or special requests go through the order coordinator.</li>
         </ul>
@@ -429,7 +429,7 @@ const STOCK_AS_OF = 'Dec 8, 2026';
 function statusHtml(item){
   const style = 'display:block;font-size:11.5px;font-weight:700;color:#C22800;';
   if (item.removed) return `<span style="${style}">No longer on the order form. Please remove it, or describe what you need in the box below.</span>`;
-  if (item.oos) return `<span style="${style}">Out of stock at Bullseye as of ${STOCK_AS_OF}. You can still order it.</span>`;
+  if (item.oos) return `<span style="${style}">Out of stock at Bullseye as of ${STOCK_AS_OF}. You can still order it, but there's no guarantee you'll get it.</span>`;
   return '';
 }
 // Rebuild a saved cart line from today's catalog, so price, discount and stock
