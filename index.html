@@ -71,22 +71,22 @@
   .result-row:last-child{ border-bottom:none; }
   .result-row:hover{ background:#F5F5F5; }
   .swatch{ width:16px; height:16px; border-radius:0; flex-shrink:0; border:1px solid rgba(0,0,0,0.3); }
-  .swatch.mixed{
+  .swatch.mixed, #addedToast.mixed{
     background-image: linear-gradient(135deg,
       #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa);
     background-origin: border-box;
   }
-  .swatch.iridescent{
+  .swatch.iridescent, #addedToast.iridescent{
     background-image: conic-gradient(from 180deg,
       rgba(255,0,140,0.32), rgba(255,200,0,0.32), rgba(60,220,120,0.32),
       rgba(0,170,255,0.32), rgba(170,60,255,0.32), rgba(255,0,140,0.32));
   }
-  .swatch.iridescent-silver{
+  .swatch.iridescent-silver, #addedToast.iridescent-silver{
     background-image: conic-gradient(from 180deg,
       rgba(255,255,255,0.5), rgba(190,195,205,0.5), rgba(235,238,242,0.5),
       rgba(170,175,185,0.5), rgba(255,255,255,0.5));
   }
-  .swatch.iridescent-gold{
+  .swatch.iridescent-gold, #addedToast.iridescent-gold{
     background-image: conic-gradient(from 180deg,
       rgba(255,215,120,0.45), rgba(190,140,30,0.45), rgba(255,235,170,0.45),
       rgba(170,120,20,0.45), rgba(255,215,120,0.45));
@@ -755,15 +755,46 @@ document.getElementById('searchClearBtn').addEventListener('click', () => {
 // Brief, non-blocking confirmation that an Add actually landed — auto-dismisses,
 // no click required. The cart itself is below the fold, so this is the only
 // immediate feedback a person gets that anything happened.
-function showAddedToast(itemName){
+// Black or white text, whichever reads better on the given #rrggbb color.
+function textColorFor(hex){
+  const [r, g, b] = [1, 3, 5].map(i => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.179 ? '#000000' : '#FFFFFF';
+}
+
+// Easter egg: the banner takes on the look of the item's swatch.
+function styleToastFor(toast, item){
+  const holder = document.createElement('template');
+  holder.innerHTML = swatchHtmlFor(item);
+  const finish = holder.content.firstChild.className.replace('swatch', '').trim();
+  const hex = swatchColor(item.name);
+  toast.className = finish;
+  let bg = '#000000', fg = '#00B7F2', halo = 'none'; // no known color: usual banner
+  if (finish === 'mixed'){
+    bg = 'transparent'; fg = '#FFFFFF';
+    halo = '0 0 3px #000, 0 0 3px #000, 0 1px 2px #000';
+  } else if (hex || finish){
+    bg = hex || '#EEEEEE';
+    fg = textColorFor(bg);
+    if (finish) halo = fg === '#FFFFFF' ? '0 0 3px #000, 0 0 2px #000' : '0 0 3px #fff, 0 0 2px #fff';
+  }
+  toast.style.backgroundColor = bg;
+  toast.style.color = fg;
+  toast.style.textShadow = halo;
+}
+
+function showAddedToast(item){
   let toast = document.getElementById('addedToast');
   if (!toast){
     toast = document.createElement('div');
     toast.id = 'addedToast';
-    toast.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#000000;color:#00B7F2;padding:10px 18px;border-radius:0;font-size:13.5px;box-shadow:none;z-index:9999;opacity:0;transition:opacity .15s;max-width:90vw;text-align:center;';
+    toast.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);border:1px solid rgba(0,0,0,0.4);padding:10px 18px;border-radius:0;font-size:13.5px;box-shadow:none;z-index:9999;opacity:0;transition:opacity .15s;max-width:90vw;text-align:center;';
     document.body.appendChild(toast);
   }
-  toast.textContent = `Added: ${itemName}`;
+  styleToastFor(toast, item);
+  toast.textContent = `Added: ${item.name}`;
   toast.style.opacity = '1';
   clearTimeout(toast._hideTimer);
   toast._hideTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1600);
@@ -806,7 +837,7 @@ searchResults.addEventListener('click', (e) => {
   const idx = parseInt(row.dataset.idx, 10);
   const item = CATALOG[idx];
   addToCart(item);
-  showAddedToast(item.name);
+  showAddedToast(item);
   // Browsing a category with no search text: keep the list where it is so
   // several items can be added in a row, and don't pop up the phone keyboard.
   if (activeFilter !== 'All' && !searchInput.value.trim()) return;
