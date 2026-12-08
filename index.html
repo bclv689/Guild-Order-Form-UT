@@ -72,7 +72,16 @@
   .result-row:hover{ background:#F5F5F5; }
   .swatch{ width:16px; height:16px; border-radius:0; flex-shrink:0; border:1px solid rgba(0,0,0,0.3); }
   .result-row .swatch{ border-radius:50%; }
-  .rainbow-drop{ position:fixed; top:0; pointer-events:none; z-index:9998; line-height:1; }
+  .egg{ position:fixed; pointer-events:none; z-index:9998; line-height:1; }
+  .kiln-glow{ position:fixed; inset:0; pointer-events:none; z-index:9997;
+    background:radial-gradient(ellipse at center, rgba(255,190,60,0.25), rgba(255,100,0,0.55)); }
+  .prism-shine{ position:fixed; left:0; right:0; bottom:0; height:60vh; pointer-events:none; z-index:9997;
+    transform-origin:bottom;
+    background:linear-gradient(105deg, rgba(255,90,120,0) 5%, rgba(255,90,120,0.45) 20%,
+      rgba(255,180,70,0.45) 33%, rgba(255,235,110,0.45) 45%, rgba(110,220,150,0.45) 57%,
+      rgba(80,180,255,0.45) 70%, rgba(170,120,255,0.45) 83%, rgba(170,120,255,0) 97%);
+    -webkit-mask-image:linear-gradient(to top, #000, transparent);
+    mask-image:linear-gradient(to top, #000, transparent); }
   .swatch.mixed, #addedToast.mixed{
     background-image: linear-gradient(135deg,
       #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa);
@@ -736,6 +745,7 @@ searchInput.addEventListener('input', (e) => {
   // Typing always searches the whole catalog, whatever button was last picked.
   setFilter('All');
   renderResults(e.target.value);
+  if (e.target.value.trim().toLowerCase() === 'kiln') kilnGlow();
   document.getElementById('searchClearBtn').style.display = e.target.value ? 'block' : 'none';
 });
 // Bring the results back when the user actually clicks into the search box,
@@ -787,26 +797,109 @@ function styleToastFor(toast, item){
   toast.style.textShadow = halo;
 }
 
-// Easter egg for mixed-color items: little rainbows drift down the screen.
-// Skipped for people who've asked their device to reduce motion.
-function rainbowShower(){
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  for (let i = 0; i < 24; i++){
-    const drop = document.createElement('span');
-    drop.className = 'rainbow-drop';
-    drop.textContent = '\u{1F308}';
-    drop.setAttribute('aria-hidden', 'true');
-    drop.style.left = (Math.random() * 92) + 'vw';
-    drop.style.fontSize = (16 + Math.random() * 18) + 'px';
-    document.body.appendChild(drop);
+// ---------- Easter eggs ----------
+// All of them are skipped for people who've asked their device to reduce motion.
+// The pieces never block taps or typing, and remove themselves when done.
+function motionOk(){ return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+function eggPiece(styles, text){
+  const el = document.createElement('span');
+  el.className = 'egg';
+  el.setAttribute('aria-hidden', 'true');
+  if (text) el.textContent = text;
+  Object.assign(el.style, styles);
+  document.body.appendChild(el);
+  return el;
+}
+
+function animateAway(el, frames, timing){
+  el.animate(frames, { easing: 'linear', fill: 'both', ...timing }).onfinish = () => el.remove();
+}
+
+// Drops pieces from the top of the screen that drift down and fade.
+function fallFromTop(count, makePiece){
+  for (let i = 0; i < count; i++){
+    const el = makePiece(i);
+    el.style.top = '0';
+    el.style.left = (Math.random() * 92) + 'vw';
     const sway = Math.random() * 80 - 40;
-    const fall = drop.animate([
+    animateAway(el, [
       { transform: 'translate(0, -50px) rotate(0deg)', opacity: 1 },
-      { transform: `translate(${sway}px, 50vh) rotate(${sway / 2}deg)`, opacity: 1, offset: 0.5 },
-      { transform: `translate(0, ${window.innerHeight}px) rotate(${-sway / 2}deg)`, opacity: 0 }
-    ], { duration: 2200 + Math.random() * 1400, delay: Math.random() * 700, easing: 'linear', fill: 'both' });
-    fall.onfinish = () => drop.remove();
+      { transform: `translate(${sway}px, 50vh) rotate(${sway * 4}deg)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(0, ${window.innerHeight}px) rotate(${-sway * 4}deg)`, opacity: 0 }
+    ], { duration: 2200 + Math.random() * 1400, delay: Math.random() * 700 });
   }
+}
+
+// Mixed colors: a soft prism light shines up from the bottom of the screen.
+function prismShine(){
+  if (!motionOk() || document.querySelector('.prism-shine')) return;
+  const shine = document.createElement('div');
+  shine.className = 'prism-shine';
+  shine.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(shine);
+  animateAway(shine, [
+    { transform: 'scaleY(0.2)', opacity: 0 },
+    { transform: 'scaleY(1)', opacity: 1, offset: 0.4 },
+    { transform: 'scaleY(1.1)', opacity: 0 }
+  ], { duration: 2000, easing: 'ease-out' });
+}
+
+// Frit: grains in that color scatter up from the banner.
+function fritSprinkle(color){
+  if (!motionOk()) return;
+  for (let i = 0; i < 40; i++){
+    const size = 3 + Math.random() * 5;
+    const grain = eggPiece({ left: '50%', bottom: '110px', width: size + 'px', height: size + 'px',
+      backgroundColor: color, border: '1px solid rgba(0,0,0,0.25)', borderRadius: '30%' });
+    const x = (Math.random() - 0.5) * Math.min(420, window.innerWidth * 0.9);
+    const up = 40 + Math.random() * 130;
+    animateAway(grain, [
+      { transform: 'translate(0, 0)', opacity: 1 },
+      { transform: `translate(${x * 0.6}px, ${-up}px)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${x}px, 40px)`, opacity: 0 }
+    ], { duration: 900 + Math.random() * 500 });
+  }
+}
+
+// Iridescent: a few quick sparkles.
+function shimmer(){
+  if (!motionOk()) return;
+  const tints = ['#ff3d9a', '#ffb300', '#2ecc71', '#00a8ff', '#a64dff'];
+  for (let i = 0; i < 18; i++){
+    const spark = eggPiece({ left: (5 + Math.random() * 88) + 'vw', top: (10 + Math.random() * 75) + 'vh',
+      fontSize: (16 + Math.random() * 20) + 'px', color: tints[i % tints.length] }, '\u2726');
+    animateAway(spark, [
+      { transform: 'scale(0) rotate(0deg)', opacity: 0 },
+      { transform: 'scale(1.2) rotate(45deg)', opacity: 1, offset: 0.5 },
+      { transform: 'scale(0) rotate(90deg)', opacity: 0 }
+    ], { duration: 800, delay: Math.random() * 600 });
+  }
+}
+
+// Order submitted: confetti in the colors of the glass that was ordered.
+function orderConfetti(items){
+  if (!motionOk()) return;
+  const rainbow = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'];
+  let colors = [];
+  (items || []).forEach(item => {
+    if (swatchHtmlFor(item).includes('swatch mixed')) colors.push(...rainbow);
+    else if (swatchColor(item.name)) colors.push(swatchColor(item.name));
+  });
+  colors = Array.from(new Set(colors));
+  if (!colors.length) colors = rainbow;
+  fallFromTop(90, (i) => eggPiece({ width: '8px', height: '13px',
+    backgroundColor: colors[i % colors.length], border: '1px solid rgba(0,0,0,0.25)' }));
+}
+
+// Typing "kiln" in the search box: one warm glow.
+function kilnGlow(){
+  if (!motionOk() || document.querySelector('.kiln-glow')) return;
+  const glow = document.createElement('div');
+  glow.className = 'kiln-glow';
+  glow.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(glow);
+  animateAway(glow, [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1600 });
 }
 
 function showAddedToast(item){
@@ -818,11 +911,16 @@ function showAddedToast(item){
     document.body.appendChild(toast);
   }
   styleToastFor(toast, item);
-  if (toast.className === 'mixed') rainbowShower();
-  toast.textContent = `Added: ${item.name}`;
+  // One effect per add: prism shine, then shimmer, then frit grains.
+  if (toast.className === 'mixed') prismShine();
+  else if (toast.className.startsWith('iridescent')) shimmer();
+  else if (item.category === 'Frit' && swatchColor(item.name)) fritSprinkle(swatchColor(item.name));
+  // Cheer once when the cart reaches 10 items.
+  const bigCart = cart.reduce((n, c) => n + c.qty, 0) === 10;
+  toast.textContent = `Added: ${item.name}` + (bigCart ? '. Your kiln is going to be busy!' : '');
   toast.style.opacity = '1';
   clearTimeout(toast._hideTimer);
-  toast._hideTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1600);
+  toast._hideTimer = setTimeout(() => { toast.style.opacity = '0'; }, bigCart ? 3500 : 1600);
 }
 
 const filterBar = document.getElementById('categoryFilters');
@@ -1082,6 +1180,7 @@ document.getElementById('submitBtn').addEventListener('click', async () => {
       editingOrderEmail = null;
       document.getElementById('editingBanner').style.display = 'none';
       showConfirmation(order, isEditing);
+      orderConfetti(order.items);
     }
   } catch (err) {
     errEl.textContent = 'Submit failed: ' + (err && err.message ? err.message : String(err));
